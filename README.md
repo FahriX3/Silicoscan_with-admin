@@ -6,6 +6,19 @@ Aplikasi web prototipe untuk skrining awal kondisi paru-paru pekerja tambang men
 
 ---
 
+## 🌟 Fitur Terbaru: Admin Analytics Dashboard
+
+Silicoscan kini dilengkapi dengan sistem Dashboard Admin yang komprehensif untuk memantau performa AI dan penggunaan sistem secara real-time. 
+- **Statistik Interaktif**: Lacak jumlah kunjungan dan analisis harian, bulanan, serta tahunan.
+- **Performa Model AI**: Bandingkan seberapa sering *Model Alpha* (3 kelas) dan *Model Beta* (11 kelas) digunakan oleh pengguna.
+- **Sebaran Kelas Deteksi**: Pantau hasil deteksi terbanyak (misal: Paru Sehat, Reticulonodular Opacity, dll) secara rinci dari tiap model yang dipilih.
+- **Galeri Diagnostik**: Semua riwayat X-Ray (sebelum dan sesudah diproses) tersimpan dengan rapi di dalam *Gallery* admin untuk mempermudah evaluasi klinis lanjutan atau keperluan retrain model di masa depan.
+- **Sistem Keamanan Terintegrasi**: Halaman admin diamankan dengan autentikasi berbasis sesi (Session-based) menggunakan API dan MySQL database.
+
+Akses dashboard admin di URL: `http://localhost:8000/admin` (atau `/admin` di URL servermu).
+
+---
+
 ## 🔬 Arsitektur & Cara Kerja
 
 Sistem ini tidak lagi menggunakan classifier terpisah, melainkan langsung berfokus pada melokalisasi dan mendeteksi probabilitas abnormalitas menggunakan pendekatan deteksi objek setelah paru-paru disegmentasi.
@@ -23,83 +36,56 @@ Upload X-Ray → [U-Net Masking] → [YOLO Detection] → Hasil Lokasi & Kelas A
 
 ### Pilihan Model Deteksi
 Terdapat 2 opsi model deteksi yang dapat dipilih pengguna saat melakukan skrining:
-1. **Model Deteksi Biasa (3 Kelompok Utama)**: Mengelompokkan penyakit paru menjadi 3 kategori: *Silicosis Nodular*, *Silicosis Advanced Fibrotic*, dan *Other Lung Abnormality*.
-2. **Model Deteksi Full (11 Kelas Detail)**: Mendeteksi kelainan secara spesifik dari 11 kelas tanpa pengelompokan.
+1. **Model Alpha (3 Kelompok Utama)**: Mengelompokkan penyakit paru menjadi 3 kategori (*Silicosis Nodular*, *Silicosis Advanced*, dll).
+2. **Model Beta (11 Kelas Detail)**: Mendeteksi kelainan secara spesifik dari 11 kelas tanpa pengelompokan.
 
 ---
 
-## 🎯 Tingkat Akurasi
-Model-model AI pada aplikasi ini telah melalui proses *training* dan validasi pada dataset citra rontgen pekerja tambang. Optimalisasi kompresi ke format ONNX (*FP16* untuk deteksi, *FP32* untuk masking) menjaga tingkat akurasi tetap presisi dengan konsumsi *resource* hardware yang jauh lebih efisien dan ringan.
+## 🚀 Instalasi di Server (Production & Docker)
 
----
+Aplikasi ini sudah diatur sedemikian rupa agar sangat mudah dipasang di server Linux berbasis Docker. Sistem ini juga sudah menggunakan **MySQL / MariaDB** agar sangat stabil di lingkungan produksi.
 
-## 🚀 Cara Pakai & Instalasi (Portable)
-
-Aplikasi ini sudah dioptimalkan agar sepenuhnya **mandiri (standalone)**. Seluruh model dan *dependencies* sudah dirancang agar dapat langsung dijalankan di sistem operasi standar tanpa perlu pengaturan Python PyTorch yang berat.
-
-### 🪟 Windows
-
-Seluruh proses pembuatan *Virtual Environment* dan pengunduhan *library* akan dilakukan secara otomatis.
-**Prasyarat**: Pastikan [Python 3.10+](https://www.python.org/downloads/) sudah terinstall (Centang "Add Python to PATH" saat instalasi).
-
-1. Buka folder `Web Interface` di File Explorer.
-2. Klik ganda pada file `install_windows.bat` (Hanya perlu dilakukan 1x di awal).
-3. Untuk menjalankan aplikasi, klik ganda pada `run.bat`.
-
-### 🍏 Linux / macOS (Otomatis Penuh)
-
-Script instalasi Linux/macOS sudah dilengkapi sistem pendeteksi OS. Jika Python atau *library* grafis OS belum ada, script akan **otomatis mengunduhkannya** via `apt-get` (Ubuntu/Debian), `yum` (CentOS/RHEL), atau `brew` (Mac).
-
-Buka Terminal di dalam folder `Web Interface` lalu jalankan:
-1. **Beri izin eksekusi**:
-   ```bash
-   chmod +x install_linux.sh run.sh
-   ```
-2. **Jalankan Installer** (Mungkin akan meminta password `sudo` untuk install dependencies OS):
-   ```bash
-   ./install_linux.sh
-   ```
-3. **Menjalankan Server**:
-   ```bash
-   ./run.sh
-   ```
-
-### 🐳 Menggunakan Docker (Rekomendasi Terbaik)
-
-Jika tidak mau pusing memikirkan Python versi berapa dan OS apa, gunakan Docker. Folder `Web Interface` ini sudah **100% Standalone**, tidak membutuhkan folder lain di luarnya.
-
+### Langkah 1: Kloning Repositori
+Pastikan servermu memiliki Git LFS untuk mengunduh model AI berukuran besar.
 ```bash
-docker-compose up -d
+sudo apt update && sudo apt install git-lfs -y
+git clone https://github.com/USERNAME-KAMU/Silicoscan_with-admin.git
+cd Silicoscan_with-admin
+git lfs pull
 ```
-Aplikasi akan langsung berjalan secara *containerized* di *background*. Cocok untuk rilis produksi di server VPS.
 
----
+### Langkah 2: Konfigurasi Database (File `.env`)
+Aplikasi membutuhkan konfigurasi `.env`. Salin contoh yang sudah disediakan:
+```bash
+cp .env.example .env
+```
+Edit file `.env` (misal dengan `nano .env`) dan sesuaikan dengan *database* MariaDB/MySQL milikmu:
+```env
+ADMIN_PASSWORD=password_admin_kamu
+SECRET_KEY=kunci-rahasia-sistem
+DB_HOST=127.0.0.1  # Ganti dengan IP DB Server jika terpisah
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=password_db_kamu
+DB_NAME=silicoscan
+```
 
-## 🌐 Cara Penggunaan (Web Interface)
-
-1. Buka browser dan akses: **http://localhost:8000**
-2. Pilih opsi **Mulai Skrining**.
-3. Unggah foto rontgen dada dengan format standar (JPG/PNG/JPEG).
-4. Pilih **Model Deteksi** (Biasa atau Full) dari menu *dropdown*.
-5. Klik **Mulai Analisis AI**.
-6. Sistem akan mengeksekusi pipeline dan menampilkan gambar hasil segmentasi dan hasil *bounding box* lesi dalam hitungan detik (kurang dari 5 detik).
-
----
-
-## ⚙️ Konfigurasi Lanjutan
-Untuk kebutuhan riset atau *tweaking*, modifikasi file `config.py` untuk menyesuaikan:
-- *Confidence threshold* deteksi AI
-- Path atau letak model ONNX 
-- Warna *bounding box* untuk setiap kelas penyakit
+### Langkah 3: Menjalankan Container
+Pastikan kamu telah menginstall Docker dan Docker Compose.
+```bash
+docker-compose up -d --build
+```
+Selesai! Aplikasi (termasuk fitur web, API, dan AI) akan berjalan secara otomatis di port yang ditentukan di `docker-compose.yml`. Semua tabel *database* yang dibutuhkan (analitik, histori, dan sesi) akan dibuat secara otomatis di MySQL-mu saat pertama kali aplikasi menyala.
 
 ---
 
 ## 🛠️ Tech Stack & Modul
 
 - **Backend / API**: FastAPI + Uvicorn
+- **Database**: MySQL / MariaDB (dengan integrasi `aiomysql`)
 - **AI Inference Engine**: ONNX Runtime (Super ringan & CPU-friendly)
 - **Image Processing**: OpenCV, NumPy, Pillow
-- **Frontend**: Vanilla HTML / CSS (Flexbox & CSS Grid) / JS (Asynchronous Fetch)
+- **Frontend**: Vanilla HTML / CSS (Flexbox & CSS Grid) / JS (Chart.js untuk Admin Dashboard)
 
 ---
 
