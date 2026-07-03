@@ -51,7 +51,7 @@ pip install --upgrade pip
 pip install -r requirements.txt
 
 echo "[5/5] Membuat folder yang diperlukan..."
-mkdir -p uploads results models
+mkdir -p uploads results models data/gallery/raw data/gallery/annotated
 
 echo ""
 echo "================================================"

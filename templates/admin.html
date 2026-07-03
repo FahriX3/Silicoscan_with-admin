@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <title>{{ app_name }} — Admin Dashboard</title>
+    <link rel="icon" type="image/png" href="/static/img/logo.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/admin.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="admin-body">
+    <!-- Navbar -->
+    <nav class="navbar navbar--dark">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-brand">
+                <img src="/static/img/logo.png" class="navbar-logo-img" alt="Silicoscan">
+                <span class="navbar-title">{{ app_name }} Admin</span>
+            </a>
+            <div class="navbar-right" id="nav-right" style="display: none;">
+                <button class="btn-logout" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Login Section -->
+    <section id="login-section" class="admin-section active">
+        <div class="login-container">
+            <div class="login-card">
+                <div class="login-header">
+                    <i class="fas fa-shield-alt login-icon"></i>
+                    <h2>Admin Access</h2>
+                    <p>Masukkan password untuk mengakses dashboard</p>
+                </div>
+                <form id="login-form">
+                    <div class="form-group">
+                        <input type="password" id="password-input" class="form-control" placeholder="Password" required>
+                    </div>
+                    <div id="login-error" class="login-error">Password salah.</div>
+                    <button type="submit" class="btn-login" id="btn-login">
+                        Login <i class="fas fa-arrow-right" style="margin-left: 8px;"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Dashboard Section -->
+    <section id="dashboard-section" class="admin-section">
+        <div class="container admin-container">
+            <div class="dashboard-header">
+                <h1><i class="fas fa-chart-line"></i> Analytics Dashboard</h1>
+                <p>Memantau statistik penggunaan sistem dan deteksi model AI</p>
+            </div>
+
+            <!-- Stats Overview -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-microscope"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-title">Total Analisis</div>
+                        <div class="stat-value" id="stat-total">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="color: var(--emerald-400);"><i class="fas fa-users"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-title">Kunjungan Hari Ini</div>
+                        <div class="stat-value" id="stat-visits-today">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="color: var(--blue-400);"><i class="fas fa-brain"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-title">Model Alpha</div>
+                        <div class="stat-value" id="stat-alpha">0 <span class="stat-pct" id="stat-alpha-pct">(0%)</span></div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="color: var(--purple-400);"><i class="fas fa-network-wired"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-title">Model Beta</div>
+                        <div class="stat-value" id="stat-beta">0 <span class="stat-pct" id="stat-beta-pct">(0%)</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="chart-section" style="margin-bottom: 32px;">
+                <div class="model-stats-card" style="padding: 24px;">
+                    <div class="model-stats-header">
+                        <h3><i class="fas fa-chart-bar"></i> Trend 7 Hari Terakhir</h3>
+                    </div>
+                    <div class="chart-container" style="position: relative; height: 350px; width: 100%;">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Time-based Stats Grid -->
+            <div class="detailed-stats-grid" style="margin-bottom: 24px;">
+                <!-- Visit Stats -->
+                <div class="model-stats-card">
+                    <div class="model-stats-header">
+                        <h3><i class="fas fa-globe"></i> Statistik Kunjungan Web</h3>
+                    </div>
+                    <div class="health-overview">
+                        <div class="health-item normal">
+                            <i class="fas fa-calendar-day"></i> Hari Ini: <span class="health-pct" id="visits-today">0</span>
+                        </div>
+                        <div class="health-item normal" style="color: var(--blue-400); border-color: rgba(96, 165, 250, 0.2);">
+                            <i class="fas fa-calendar-alt"></i> Bulan Ini: <span class="health-pct" id="visits-month">0</span>
+                        </div>
+                        <div class="health-item normal" style="color: var(--purple-400); border-color: rgba(192, 132, 252, 0.2);">
+                            <i class="fas fa-calendar"></i> Tahun Ini: <span class="health-pct" id="visits-year">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analysis Stats -->
+                <div class="model-stats-card">
+                    <div class="model-stats-header">
+                        <h3><i class="fas fa-microscope"></i> Statistik Analisis AI</h3>
+                    </div>
+                    <div class="health-overview">
+                        <div class="health-item normal">
+                            <i class="fas fa-calendar-day"></i> Hari Ini: <span class="health-pct" id="analyses-today">0</span>
+                        </div>
+                        <div class="health-item normal" style="color: var(--blue-400); border-color: rgba(96, 165, 250, 0.2);">
+                            <i class="fas fa-calendar-alt"></i> Bulan Ini: <span class="health-pct" id="analyses-month">0</span>
+                        </div>
+                        <div class="health-item normal" style="color: var(--purple-400); border-color: rgba(192, 132, 252, 0.2);">
+                            <i class="fas fa-calendar"></i> Tahun Ini: <span class="health-pct" id="analyses-year">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Stats -->
+            <div class="detailed-stats-grid">
+                <!-- Alpha Model Stats -->
+                <div class="model-stats-card">
+                    <div class="model-stats-header">
+                        <h3>Model Alpha (3 Kelas)</h3>
+                        <div class="model-stats-badge" id="alpha-total-badge">Total: 0</div>
+                    </div>
+                    
+                    <div class="health-overview">
+                        <div class="health-item normal">
+                            <i class="fas fa-check-circle"></i> Paru Sehat: <span id="alpha-normal-count">0</span>
+                            <div class="health-pct" id="alpha-normal-pct">0%</div>
+                        </div>
+                        <div class="health-item abnormal">
+                            <i class="fas fa-exclamation-triangle"></i> Terdeteksi Masalah: <span id="alpha-abnormal-count">0</span>
+                            <div class="health-pct" id="alpha-abnormal-pct">0%</div>
+                        </div>
+                    </div>
+                    
+                    <div class="classes-list" id="alpha-classes-list">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Beta Model Stats -->
+                <div class="model-stats-card">
+                    <div class="model-stats-header">
+                        <h3>Model Beta (11 Kelas)</h3>
+                        <div class="model-stats-badge" id="beta-total-badge">Total: 0</div>
+                    </div>
+                    
+                    <div class="health-overview">
+                        <div class="health-item normal">
+                            <i class="fas fa-check-circle"></i> Paru Sehat: <span id="beta-normal-count">0</span>
+                            <div class="health-pct" id="beta-normal-pct">0%</div>
+                        </div>
+                        <div class="health-item abnormal">
+                            <i class="fas fa-exclamation-triangle"></i> Terdeteksi Masalah: <span id="beta-abnormal-count">0</span>
+                            <div class="health-pct" id="beta-abnormal-pct">0%</div>
+                        </div>
+                    </div>
+                    
+                    <div class="classes-list" id="beta-classes-list">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gallery -->
+            <div class="gallery-section">
+                <div class="gallery-header">
+                    <h2><i class="fas fa-images"></i> Galeri Diagnostik</h2>
+                    <p>Koleksi gambar rontgen dan hasil anotasi AI untuk keperluan retraining model</p>
+                </div>
+                
+                <div class="gallery-grid" id="gallery-grid">
+                    <!-- Populated by JS -->
+                </div>
+                
+                <div class="gallery-pagination">
+                    <button class="btn-page" id="btn-prev" disabled><i class="fas fa-chevron-left"></i></button>
+                    <span id="page-info">Halaman 1 dari 1</span>
+                    <button class="btn-page" id="btn-next" disabled><i class="fas fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Image Detail Modal -->
+    <div class="modal-overlay" id="detail-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Detail Diagnostik</h3>
+                <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-info">
+                    <div class="info-tag"><i class="fas fa-clock"></i> <span id="modal-time"></span></div>
+                    <div class="info-tag"><i class="fas fa-brain"></i> Model <span id="modal-model"></span></div>
+                    <div class="info-tag" id="modal-status"></div>
+                </div>
+                
+                <div class="modal-images">
+                    <div class="modal-image-col">
+                        <h4>Gambar Original</h4>
+                        <img id="modal-img-raw" src="" alt="Raw Image">
+                    </div>
+                    <div class="modal-image-col">
+                        <h4>Hasil Deteksi</h4>
+                        <img id="modal-img-annotated" src="" alt="Annotated Image">
+                    </div>
+                </div>
+                
+                <div class="modal-detections" id="modal-detections">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/admin.js"></script>
+</body>
+</html>

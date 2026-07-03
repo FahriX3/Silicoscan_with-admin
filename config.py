@@ -7,10 +7,37 @@ Semua settings aplikasi ada di sini.
 import os
 import torch
 from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # ==================== PATHS ====================
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BASE_DIR.parent  # Medis Final Model/
+
+# App Info
+APP_NAME = "Silicoscan"
+APP_VERSION = "2.0.0"
+APP_DESCRIPTION = "Sistem Deteksi Dini Silikosis Berbasis Artificial Intelligence"
+
+# Database MySQL
+DB_HOST = os.getenv("DB_HOST", "127.0.0.1")
+DB_PORT = int(os.getenv("DB_PORT", "3306"))
+DB_USER = os.getenv("DB_USER", "root")
+DB_PASSWORD = os.getenv("DB_PASSWORD", "")
+DB_NAME = os.getenv("DB_NAME", "silicoscan")
+
+# Data Directories
+DATA_DIR = Path("data")
+
+# Gallery for Admin Dashboard
+GALLERY_DIR = DATA_DIR / "gallery"
+(GALLERY_DIR / "raw").mkdir(parents=True, exist_ok=True)
+(GALLERY_DIR / "annotated").mkdir(parents=True, exist_ok=True)
+
+# Admin Auth
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "silicoscan_admin_2026")
+SECRET_KEY = os.getenv("SECRET_KEY", "default-secret-key-for-dev")
 
 # Model weights
 MODELS_DIR = BASE_DIR / "models"

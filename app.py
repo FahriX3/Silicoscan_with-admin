@@ -23,6 +23,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import config
 from ai_engine.pipeline import ScreeningPipeline
+from database import db_manager
+from admin import router as admin_router
 
 # ==================== APP INIT ====================
 
@@ -45,16 +47,20 @@ STATIC_DIR = Path(__file__).parent / "static"
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+app.mount("/data/gallery", StaticFiles(directory=str(config.GALLERY_DIR)), name="gallery")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+# Include Admin Router
+app.include_router(admin_router)
 
 # ==================== AI PIPELINE ====================
 
 pipeline = ScreeningPipeline(config)
 
-
 @app.on_event("startup")
 async def startup_event():
-    """Load semua model AI saat server start."""
+    """Load semua model AI saat server start dan init DB."""
+    await db_manager.init_db()
     pipeline.load_models()
     print(f"\n🚀 {config.APP_NAME} v{config.APP_VERSION} ready!")
     print(f"   Open http://localhost:{config.APP_PORT} in your browser\n")
@@ -65,6 +71,8 @@ async def startup_event():
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
     """Halaman utama (landing page)."""
+    client_ip = request.client.host if request.client else "unknown"
+    await db_manager.record_visit(client_ip, "/")
     return templates.TemplateResponse("index.html", {
         "request": request,
         "app_name": config.APP_NAME,
@@ -76,6 +84,8 @@ async def index(request: Request):
 @app.get("/screening", response_class=HTMLResponse)
 async def screening(request: Request):
     """Halaman skrining AI."""
+    client_ip = request.client.host if request.client else "unknown"
+    await db_manager.record_visit(client_ip, "/screening")
     return templates.TemplateResponse("screening.html", {
         "request": request,
         "app_name": config.APP_NAME,
@@ -112,17 +122,44 @@ async def analyze(file: UploadFile = File(...), model_type: str = Form("biasa"))
     except Exception as e:
         raise HTTPException(500, f"Error saat analisis: {str(e)}")
 
-    # Simpan annotated image jika ada (untuk download nanti)
-    if result["success"] and result["images"].get("annotated"):
-        result_id = str(uuid.uuid4())[:8]
-        annotated_path = config.RESULTS_DIR / f"{result_id}_annotated.jpg"
-        img_data = base64.b64decode(result["images"]["annotated"])
-        with open(annotated_path, "wb") as f:
-            f.write(img_data)
-        result["download_id"] = result_id
+    # Simpan ke Database & Gallery
+    if result["success"]:
+        analysis_id = str(uuid.uuid4())
+        
+        # Save images to gallery
+        raw_filename = f"{analysis_id}_raw.jpg"
+        annotated_filename = f"{analysis_id}_annotated.jpg"
+        
+        # Original Image
+        with open(config.GALLERY_DIR / "raw" / raw_filename, "wb") as f:
+            f.write(contents)
+            
+        # Annotated Image
+        if result["images"].get("annotated"):
+            img_data = base64.b64decode(result["images"]["annotated"])
+            with open(config.GALLERY_DIR / "annotated" / annotated_filename, "wb") as f:
+                f.write(img_data)
+                
+            # Also save to results dir for temporary download
+            with open(config.RESULTS_DIR / annotated_filename, "wb") as f:
+                f.write(img_data)
+            result["download_id"] = analysis_id
+
+        # Insert to DB (Fire and forget using create_task or await directly since it's an async endpoint)
+        is_normal = result.get("is_normal", True)
+        num_detections = result["detection"]["num_detections"] if result.get("detection") else 0
+        total_time = result.get("total_time_ms", 0)
+        image_size = result.get("image_size", "unknown")
+        
+        await db_manager.insert_analysis(
+            analysis_id, model_type, is_normal, num_detections, 
+            total_time, raw_filename, annotated_filename, image_size
+        )
+        
+        if not is_normal and result.get("detection") and result["detection"].get("detections"):
+            await db_manager.insert_detections(analysis_id, result["detection"]["detections"])
 
     return JSONResponse(result)
-
 
 @app.get("/api/download/{result_id}")
 async def download_result(result_id: str):
