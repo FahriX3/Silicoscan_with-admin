@@ -61,7 +61,7 @@ DEVICE = torch.device("cpu")
 # ==================== MODEL SETTINGS ====================
 
 # U-Net Masking
-MASKING_IMG_SIZE = 256
+MASKING_IMG_SIZE = 512
 MASKING_THRESHOLD = 0.5
 MASKING_MIN_AREA = 500
 
