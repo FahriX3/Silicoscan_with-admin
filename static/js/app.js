@@ -103,6 +103,15 @@ const translations = {
         // Steps
         "step.masking": "Melakukan segmentasi paru-paru...",
         "step.detecting": "Mendeteksi lokasi abnormalitas...",
+        // Dynamic Results
+        "result.normal_title": "Paru-paru Normal",
+        "result.normal_desc": "Tidak ada indikasi abnormalitas atau lesi yang terdeteksi oleh AI. Paru-paru terlihat dalam kondisi baik.",
+        "result.abnormal_title": "Terdeteksi Abnormalitas",
+        "result.abnormal_desc": "AI mendeteksi adanya indikasi abnormalitas pada area paru-paru. Silakan periksa detail deteksi di bawah ini.",
+        "result.step_0_name": "Segmentasi Paru (U-Net)",
+        "result.step_0_detail": "Area paru terdeteksi: {pct}",
+        "result.step_1_name": "Deteksi Lokasi Lesi (YOLO {model})",
+        "result.step_1_detail": "{count} area terdeteksi",
     },
     en: {
         "nav.home": "Home",
@@ -189,6 +198,14 @@ const translations = {
         "result.no_detection": "No specific lesions detected at the current threshold.",
         "step.masking": "Segmenting lungs...",
         "step.detecting": "Detecting abnormality locations...",
+        "result.normal_title": "Normal Lungs",
+        "result.normal_desc": "No indications of abnormalities or lesions detected by AI. Lungs appear to be in good condition.",
+        "result.abnormal_title": "Abnormality Detected",
+        "result.abnormal_desc": "AI detected indications of abnormalities in the lung area. Please review the detection details below.",
+        "result.step_0_name": "Lung Segmentation (U-Net)",
+        "result.step_0_detail": "Lung area detected: {pct}",
+        "result.step_1_name": "Lesion Detection (YOLO {model})",
+        "result.step_1_detail": "{count} area(s) detected",
     },
 };
 
@@ -445,8 +462,8 @@ function buildResultsHTML(result) {
             <div class="result-header">
                 <div class="result-badge success">✅</div>
                 <div>
-                    <div class="result-title">Paru-paru Normal</div>
-                    <div class="result-subtitle">Tidak ada indikasi abnormalitas atau lesi yang terdeteksi oleh AI. Paru-paru terlihat dalam kondisi baik.</div>
+                    <div class="result-title">${t('result.normal_title')}</div>
+                    <div class="result-subtitle">${t('result.normal_desc')}</div>
                 </div>
             </div>
             <div class="time-badge">⏱️ ${t('result.total_time')}: ${(result.total_time_ms / 1000).toFixed(1)}s</div>
@@ -457,8 +474,8 @@ function buildResultsHTML(result) {
             <div class="result-header">
                 <div class="result-badge danger">⚠️</div>
                 <div>
-                    <div class="result-title">Terdeteksi Abnormalitas</div>
-                    <div class="result-subtitle">AI mendeteksi adanya indikasi abnormalitas pada area paru-paru. Silakan periksa detail deteksi di bawah ini.</div>
+                    <div class="result-title">${t('result.abnormal_title')}</div>
+                    <div class="result-subtitle">${t('result.abnormal_desc')}</div>
                 </div>
             </div>
             <div class="time-badge">⏱️ ${t('result.total_time')}: ${(result.total_time_ms / 1000).toFixed(1)}s</div>
@@ -505,12 +522,30 @@ function buildResultsHTML(result) {
     <div class="result-card">
         <div class="detection-title" style="margin-bottom:12px;">📋 ${t('result.process_detail')}</div>
         <div class="steps-completed">
-            ${result.steps.map(s => `
+            ${result.steps.map(s => {
+                let name = s.name;
+                let detail = s.detail;
+                if (s.step === 0) {
+                    name = t('result.step_0_name');
+                    const match = detail.match(/(\d+(?:\.\d+)?%)/);
+                    const pct = match ? match[1] : '';
+                    detail = t('result.step_0_detail').replace('{pct}', pct);
+                } else if (s.step === 1) {
+                    const modelMatch = name.match(/YOLO (Biasa|Full|Alpha|Beta)/i);
+                    const modelName = modelMatch ? modelMatch[1] : 'Alpha';
+                    name = t('result.step_1_name').replace('{model}', modelName);
+                    
+                    const countMatch = detail.match(/(\d+)/);
+                    const count = countMatch ? countMatch[1] : '0';
+                    detail = t('result.step_1_detail').replace('{count}', count);
+                }
+                return `
                 <div class="step-completed">
                     <span class="step-completed-icon">${s.status === 'success' ? '✅' : '⚠️'}</span>
-                    <span>${s.name}: ${s.detail}</span>
+                    <span>${name}: ${detail}</span>
                     <span class="step-completed-time">${s.time_ms}ms</span>
-                </div>`).join('')}
+                </div>`;
+            }).join('')}
         </div>
     </div>
     <div style="text-align:center;">
